@@ -1,9 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { canAccess, getStoredUser } from "@/lib/auth"
-import type { User, UserRole } from "@/lib/types"
+import { redirectToLogin, userCanAccess } from "@/lib/auth"
+import type { UserRole } from "@/lib/types"
 
 export function ProtectedRoute({
   children,
@@ -12,26 +10,24 @@ export function ProtectedRoute({
   children: React.ReactNode
   roles?: UserRole[]
 }) {
-  const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
-  const [isReady, setIsReady] = useState(false)
+  const isAllowed = userCanAccess(roles)
 
-  useEffect(() => {
-    const storedUser = getStoredUser()
+  if (typeof window !== "undefined" && !isAllowed) {
+    redirectToLogin()
+  }
 
-    setUser(storedUser)
-    setIsReady(true)
-
-    if (!storedUser) {
-      router.replace("/login")
-      return
-    }
-
-    if (!canAccess(storedUser, roles)) router.replace("/")
-  }, [roles, router])
-
-  if (!isReady || !canAccess(user, roles)) {
-    return <div className="flex min-h-dvh items-center justify-center p-6">Memuat akses...</div>
+  if (!isAllowed) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-background p-6 text-center text-foreground">
+        <div className="max-w-md rounded-3xl bg-card p-6 shadow-xs ring-1 ring-foreground/10">
+          <p className="text-sm font-bold uppercase tracking-wide text-foreground/60">403</p>
+          <h1 className="mt-2 text-2xl font-black">Akses ditolak</h1>
+          <p className="mt-2 text-sm text-foreground/70">
+            Akun ini tidak memiliki role yang diperlukan untuk membuka halaman ini.
+          </p>
+        </div>
+      </main>
+    )
   }
 
   return children

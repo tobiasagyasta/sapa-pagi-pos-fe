@@ -2,9 +2,11 @@ import axios, { AxiosError } from "axios";
 import { clearSession, getToken } from "@/lib/auth";
 import type {
   ApiError,
+  ApiPaginatedResponse,
   ApiResponse,
   Category,
   CreateOrderPayload,
+  FindOrdersQuery,
   LoginResponse,
   Menu,
   Order,
@@ -48,6 +50,19 @@ async function unwrap<T>(request: Promise<{ data: ApiResponse<T> }>) {
   return response.data.data as T;
 }
 
+async function unwrapPaginated<T>(request: Promise<{ data: ApiPaginatedResponse<T> }>) {
+  const response = await request;
+  return {
+    data: response.data.data ?? [],
+    meta: response.data.meta ?? {
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 1,
+    },
+  };
+}
+
 export const authApi = {
   login: (payload: { email: string; password: string }) =>
     unwrap<LoginResponse>(apiClient.post("/auth/login", payload)),
@@ -89,7 +104,8 @@ export const menusApi = {
 };
 
 export const ordersApi = {
-  list: () => unwrap<Order[]>(apiClient.get("/orders")),
+  list: (params?: FindOrdersQuery) =>
+    unwrapPaginated<Order>(apiClient.get("/orders", { params })),
   create: (payload: CreateOrderPayload) =>
     unwrap<Order>(apiClient.post("/orders", payload)),
   updateStatus: (id: string, status: OrderStatus) =>

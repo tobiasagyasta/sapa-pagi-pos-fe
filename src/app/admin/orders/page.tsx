@@ -4,7 +4,7 @@ import { ProtectedRoute } from "@/components/auth/protected-route"
 
 export default function AdminOrdersPage() {
   return (
-    <ProtectedRoute roles={["ADMIN"]}>
+    <ProtectedRoute roles={["ADMIN", "CASHIER"]}>
       <AppShell>
         <OrdersAdmin />
       </AppShell>

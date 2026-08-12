@@ -11,13 +11,15 @@ import type { ApiError } from "@/lib/types"
 
 export default function LoginPage() {
   const router = useRouter()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
   const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)
 
   async function login(event: FormEvent) {
     event.preventDefault()
+    const form = new FormData(event.currentTarget as HTMLFormElement)
+    const email = String(form.get("email") ?? "")
+    const password = String(form.get("password") ?? "")
+
     setLoading(true)
     setMessage("")
     try {
@@ -41,10 +43,10 @@ export default function LoginPage() {
         <CardContent>
           <form className="grid gap-4" onSubmit={login}>
             <Field label="Email">
-              <input className={inputClass()} type="email" value={email} required onChange={(event) => setEmail(event.target.value)} />
+              <input className={inputClass()} name="email" type="email" required />
             </Field>
             <Field label="Password">
-              <input className={inputClass()} type="password" value={password} minLength={8} required onChange={(event) => setPassword(event.target.value)} />
+              <input className={inputClass()} name="password" type="password" minLength={8} required />
             </Field>
             {message ? <div className="rounded-2xl bg-secondary p-3 text-sm font-semibold">{message}</div> : null}
             <Button type="submit" className="h-14 rounded-2xl text-base font-black" disabled={loading}>
