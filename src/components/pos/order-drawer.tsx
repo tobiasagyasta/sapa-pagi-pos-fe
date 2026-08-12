@@ -160,7 +160,7 @@ export function OrderDrawer({
 
         <DrawerFooter className="border-t border-foreground/10">
           <div className="rounded-2xl border border-foreground/10 p-4">
-            <div className="flex text-sm text-foreground/70">
+            <div className="flex text-sm text-foreground">
               <span className="mr-auto">Subtotal</span>
               <span>{rupiah.format(subtotal)}</span>
             </div>
