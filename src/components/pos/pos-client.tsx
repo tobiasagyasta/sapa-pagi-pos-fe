@@ -8,7 +8,8 @@ import { categoriesApi, menusApi, ordersApi } from "@/lib/api";
 import { rupiah } from "@/lib/format";
 import type { ApiError, Category, Menu, Order } from "@/lib/types";
 import { useCartStore } from "@/stores/cart-store";
-import { ShoppingCart } from "lucide-react";
+import { MinusIcon, PlusIcon, ShoppingCart } from "lucide-react";
+import { toast } from "sonner";
 
 export function PosClient() {
   const [menus, setMenus] = useState<Menu[]>([]);
@@ -50,6 +51,11 @@ export function PosClient() {
     return available.filter((menu) => menu.categoryId === activeCategory);
   }, [activeCategory, menus]);
 
+  const cartByMenuId = useMemo(
+    () => new Map(cart.map((item) => [item.menu.id, item])),
+    [cart],
+  );
+
   const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   async function submitOrder() {
@@ -66,6 +72,7 @@ export function PosClient() {
       });
       setLastOrder(order);
       clearCart();
+      toast.success(`Order ${order.orderNumber} berhasil dibuat`);
     } catch (error) {
       setMessage((error as ApiError).message);
     } finally {
@@ -107,29 +114,77 @@ export function PosClient() {
         ) : null}
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-3">
-          {visibleMenus.map((menu) => (
-            <button
-              key={menu.id}
-              type="button"
-              className="min-h-36 rounded-3xl bg-card p-4 text-left shadow-xs ring-1 ring-foreground/10 active:scale-[0.99]"
-              onClick={() => addMenu(menu)}
-            >
-              <div className="text-base font-bold leading-tight">
-                {menu.name}
+          {visibleMenus.map((menu) => {
+            const cartItem = cartByMenuId.get(menu.id);
+            const quantity = cartItem?.quantity ?? 0;
+
+            return (
+              <div
+                key={menu.id}
+                className={`grid min-h-36 gap-3 rounded-3xl p-4 text-left shadow-xs ring-1 active:scale-[0.99] ${
+                  quantity
+                    ? "bg-green-50 ring-green-300"
+                    : "bg-card ring-foreground/10"
+                }`}
+              >
+                <button
+                  type="button"
+                  className="text-left"
+                  onClick={() => addMenu(menu)}
+                >
+                  <div className="flex items-start gap-2">
+                    <div className="mr-auto min-w-0">
+                      <div className="text-base font-bold leading-tight">
+                        {menu.name}
+                      </div>
+                      <div className="mt-1 text-xs text-foreground/65">
+                        {menu.category?.name}
+                      </div>
+                    </div>
+                    {/* {quantity ? (
+                      <div className="grid size-8 shrink-0 place-items-center rounded-full bg-green-600 text-sm font-black text-white">
+                        {quantity}
+                      </div>
+                    ) : null} */}
+                  </div>
+                  <div className="mt-4 text-lg font-black">
+                    {rupiah.format(menu.price)}
+                  </div>
+                  {menu.description ? (
+                    <div className="mt-2 line-clamp-2 text-xs text-foreground/65">
+                      {menu.description}
+                    </div>
+                  ) : null}
+                </button>
+
+                {quantity ? (
+                  <div className="mt-auto flex items-center gap-2 rounded-2xl bg-white/70 p-2 ring-1 ring-green-200">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="size-11 rounded-full"
+                      onClick={() => updateQuantity(menu.id, quantity - 1)}
+                      aria-label={`Kurangi ${menu.name}`}
+                    >
+                      <MinusIcon />
+                    </Button>
+                    <div className="grid h-11 flex-1 place-items-center rounded-full  text-lg font-black text-green-900">
+                      {quantity}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="size-11 rounded-full"
+                      onClick={() => updateQuantity(menu.id, quantity + 1)}
+                      aria-label={`Tambah ${menu.name}`}
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                ) : null}
               </div>
-              <div className="mt-1 text-xs text-foreground/65">
-                {menu.category?.name}
-              </div>
-              <div className="mt-4 text-lg font-black">
-                {rupiah.format(menu.price)}
-              </div>
-              {menu.description ? (
-                <div className="mt-2 line-clamp-2 text-xs text-foreground/65">
-                  {menu.description}
-                </div>
-              ) : null}
-            </button>
-          ))}
+            );
+          })}
         </div>
       </section>
 
