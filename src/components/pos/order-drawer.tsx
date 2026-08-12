@@ -164,9 +164,9 @@ export function OrderDrawer({
               <span className="mr-auto">Subtotal</span>
               <span>{rupiah.format(subtotal)}</span>
             </div>
-            <div className="mt-2 text-xs text-foreground/60">
+            {/* <div className="mt-2 text-xs text-foreground/60">
               Pajak dan total final dihitung backend saat order dibuat.
-            </div>
+            </div> */}
           </div>
           <Button
             type="button"
