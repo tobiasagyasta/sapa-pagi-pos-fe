@@ -52,6 +52,9 @@ export function OrdersAdmin() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [createdAtInput, setCreatedAtInput] = useState(() =>
+    formatDateInput(new Date()),
+  );
   const [createdAt, setCreatedAt] = useState(() => formatDateInput(new Date()));
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -114,8 +117,8 @@ export function OrdersAdmin() {
       .finally(() => setUpdatingOrderId(null));
   }
 
-  function updateCreatedAt(value: string) {
-    setCreatedAt(value);
+  function searchOrders() {
+    setCreatedAt(createdAtInput);
     setPage(1);
   }
 
@@ -125,14 +128,22 @@ export function OrdersAdmin() {
     <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
       <Card className="rounded-3xl" size="sm">
         <CardContent>
-          <Field label="Tanggal order">
-            <input
-              className={inputClass()}
-              type="date"
-              value={createdAt}
-              onChange={(event) => updateCreatedAt(event.target.value)}
-            />
-          </Field>
+          <form className="grid gap-3 sm:grid-cols-[1fr_auto]" onSubmit={(event) => {
+            event.preventDefault();
+            searchOrders();
+          }}>
+            <Field label="Tanggal order">
+              <input
+                className={inputClass()}
+                type="date"
+                value={createdAtInput}
+                onChange={(event) => setCreatedAtInput(event.target.value)}
+              />
+            </Field>
+            <Button type="submit" className="h-12 self-end rounded-2xl px-6" disabled={loading}>
+              Cari
+            </Button>
+          </form>
         </CardContent>
       </Card>
 
