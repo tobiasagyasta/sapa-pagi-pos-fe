@@ -44,7 +44,7 @@ export function CategoriesAdmin() {
   }
 
   return (
-    <AdminPage title="Kategori">
+    <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
       <Card className="rounded-3xl">
         <CardHeader><CardTitle>Tambah kategori</CardTitle></CardHeader>
         <CardContent>
@@ -70,18 +70,6 @@ export function CategoriesAdmin() {
           </Card>
         ))}
       </div>
-    </AdminPage>
-  )
-}
-
-export function AdminPage({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
-      <div className="rounded-3xl bg-accent p-5">
-        <h1 className="text-2xl font-black">{title}</h1>
-        <p className="text-sm text-foreground/70">Ringkas, touch-friendly, dan sesuai kontrak backend.</p>
-      </div>
-      {children}
     </main>
   )
 }

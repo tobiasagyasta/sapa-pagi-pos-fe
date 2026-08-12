@@ -7,7 +7,6 @@ import { Field, inputClass } from "@/components/ui/field"
 import { categoriesApi, menusApi } from "@/lib/api"
 import { rupiah } from "@/lib/format"
 import type { ApiError, Category, Menu } from "@/lib/types"
-import { AdminPage } from "@/components/admin/categories-admin"
 
 export function MenusAdmin() {
   const [menus, setMenus] = useState<Menu[]>([])
@@ -57,7 +56,7 @@ export function MenusAdmin() {
   }
 
   return (
-    <AdminPage title="Menu">
+    <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
       <Card className="rounded-3xl">
         <CardHeader><CardTitle>Tambah menu</CardTitle></CardHeader>
         <CardContent>
@@ -109,6 +108,6 @@ export function MenusAdmin() {
           </Card>
         ))}
       </div>
-    </AdminPage>
+    </main>
   )
 }

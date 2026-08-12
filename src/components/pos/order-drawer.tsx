@@ -96,7 +96,7 @@ export function OrderDrawer({
                     {item.menu.name}
                   </div>
                   <div className="text-sm text-foreground/70">
-                    Estimasi {rupiah.format(item.menu.price)}
+                    {rupiah.format(item.menu.price)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export function OrderDrawer({
         <DrawerFooter className="border-t border-foreground/10">
           <div className="rounded-2xl border border-foreground/10 p-4">
             <div className="flex text-sm text-foreground/70">
-              <span className="mr-auto">Estimasi subtotal</span>
+              <span className="mr-auto">Subtotal</span>
               <span>{rupiah.format(subtotal)}</span>
             </div>
             <div className="mt-2 text-xs text-foreground/60">

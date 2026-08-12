@@ -1,7 +1,6 @@
 "use client"
 
 import { FormEvent, useEffect, useState } from "react"
-import { AdminPage } from "@/components/admin/categories-admin"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, inputClass } from "@/components/ui/field"
@@ -44,7 +43,7 @@ export function UsersAdmin() {
   }
 
   return (
-    <AdminPage title="User">
+    <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
       <Card className="rounded-3xl">
         <CardHeader><CardTitle>Tambah user baru</CardTitle></CardHeader>
         <CardContent>
@@ -90,6 +89,6 @@ export function UsersAdmin() {
           </Card>
         ))}
       </div>
-    </AdminPage>
+    </main>
   )
 }

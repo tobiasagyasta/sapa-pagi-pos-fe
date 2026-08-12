@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AdminPage } from "@/components/admin/categories-admin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, inputClass } from "@/components/ui/field";
@@ -123,7 +122,7 @@ export function OrdersAdmin() {
   const visiblePages = getVisiblePages(page, totalPages);
 
   return (
-    <AdminPage title="Riwayat order">
+    <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
       <Card className="rounded-3xl" size="sm">
         <CardContent>
           <Field label="Tanggal order">
@@ -292,7 +291,7 @@ export function OrdersAdmin() {
           </PaginationContent>
         </Pagination>
       ) : null}
-    </AdminPage>
+    </main>
   );
 }
 
