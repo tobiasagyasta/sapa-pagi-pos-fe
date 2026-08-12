@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { OrderDrawer } from "@/components/pos/order-drawer";
 import { useAutoOpenOrderDrawer } from "@/hooks/use-auto-open-order-drawer";
@@ -121,44 +122,91 @@ export function PosClient() {
             return (
               <div
                 key={menu.id}
-                className={`grid min-h-36 gap-3 rounded-3xl p-4 text-left shadow-xs ring-1 active:scale-[0.99] ${
+                className={`grid min-h-36 gap-3 overflow-hidden rounded-3xl text-left shadow-xs ring-1 active:scale-[0.99] ${
                   quantity
                     ? "bg-green-50 ring-green-300"
                     : "bg-card ring-foreground/10"
                 }`}
               >
-                <button
-                  type="button"
-                  className="text-left"
-                  onClick={() => addMenu(menu)}
-                >
-                  <div className="flex items-start gap-2">
-                    <div className="mr-auto min-w-0">
-                      <div className="text-base font-bold leading-tight">
-                        {menu.name}
-                      </div>
-                      <div className="mt-1 text-xs text-foreground/65">
-                        {menu.category?.name}
-                      </div>
-                    </div>
+                {menu.imageUrl ? (
+                  <button
+                    type="button"
+                    className="relative h-32 overflow-hidden text-left sm:h-36"
+                    onClick={() => addMenu(menu)}
+                  >
+                    <Image
+                      src={menu.imageUrl}
+                      alt={menu.name}
+                      fill
+                      sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+                      unoptimized
+                      className="size-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
                     {/* {quantity ? (
-                      <div className="grid size-8 shrink-0 place-items-center rounded-full bg-green-600 text-sm font-black text-white">
+                      <div className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-green-600 text-sm font-black text-white shadow-sm">
                         {quantity}
                       </div>
                     ) : null} */}
-                  </div>
-                  <div className="mt-4 text-lg font-black">
-                    {rupiah.format(menu.price)}
-                  </div>
-                  {menu.description ? (
-                    <div className="mt-2 line-clamp-2 text-xs text-foreground/65">
-                      {menu.description}
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                      <div className="text-base font-black leading-tight drop-shadow">
+                        {menu.name}
+                      </div>
+                      <div className="mt-1 text-xs text-white/80">
+                        {menu.category?.name}
+                      </div>
+                    </div>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="p-4 text-left"
+                  onClick={() => addMenu(menu)}
+                >
+                  {!menu.imageUrl ? (
+                    <div className="flex items-start gap-2">
+                      <div className="mr-auto min-w-0">
+                        <div className="text-base font-bold leading-tight">
+                          {menu.name}
+                        </div>
+                        <div className="mt-1 text-xs text-foreground/65">
+                          {menu.category?.name}
+                        </div>
+                      </div>
+                      {/* {quantity ? (
+                        <div className="grid size-8 shrink-0 place-items-center rounded-full bg-green-600 text-sm font-black text-white">
+                          {quantity}
+                        </div>
+                      ) : null} */}
                     </div>
                   ) : null}
+                  {menu.imageUrl ? (
+                    <div className="flex items-start gap-2">
+                      <div className="mr-auto text-lg font-black">
+                        {rupiah.format(menu.price)}
+                      </div>
+                      {/* {menu.description ? (
+                        <div className="line-clamp-2 max-w-[55%] text-xs text-foreground/65">
+                          {menu.description}
+                        </div>
+                      ) : null} */}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mt-4 text-lg font-black">
+                        {rupiah.format(menu.price)}
+                      </div>
+                      {menu.description ? (
+                        <div className="mt-2 line-clamp-2 text-xs text-foreground/65">
+                          {menu.description}
+                        </div>
+                      ) : null}
+                    </>
+                  )}
                 </button>
 
                 {quantity ? (
-                  <div className="mt-auto flex items-center gap-2 rounded-2xl bg-white/70 p-2 ring-1 ring-green-200">
+                  <div className="mx-4 mb-4 mt-auto flex items-center gap-2 rounded-2xl bg-white/70 p-2 ring-1 ring-green-200">
                     <Button
                       type="button"
                       variant="outline"
