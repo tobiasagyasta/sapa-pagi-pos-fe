@@ -47,22 +47,22 @@ export function OrderDrawer({
         aria-labelledby="order-drawer-title"
         aria-describedby="order-drawer-description"
         className={cn(
-          "pointer-events-auto fixed inset-y-0 right-0 flex h-full w-[clamp(10rem,44vw,26.25rem)] flex-col rounded-l-xl border-l bg-popover text-sm text-popover-foreground shadow-2xl transition-transform duration-300 ease-out",
+          "pointer-events-auto fixed inset-y-0 right-0 flex h-full w-[clamp(10rem,44vw,26.25rem)] flex-col rounded-l-xl border-l bg-popover text-xs text-popover-foreground shadow-2xl transition-transform duration-300 ease-out min-[900px]:text-sm",
           open ? "translate-x-0" : "translate-x-full",
         )}
       >
-        <DrawerHeader className="border-b border-foreground/10">
-          <div className="flex items-start gap-3">
+        <DrawerHeader className="border-b border-foreground/10 p-2.5 min-[900px]:p-4">
+          <div className="flex items-start gap-2 min-[900px]:gap-3">
             <div className="min-w-0 flex-1">
               <h2
                 id="order-drawer-title"
-                className="font-heading text-xl font-medium text-foreground"
+                className="font-heading text-base font-medium leading-tight text-foreground min-[900px]:text-xl"
               >
                 Keranjang
               </h2>
               <p
                 id="order-drawer-description"
-                className="text-sm text-muted-foreground"
+                className="text-[11px] leading-tight text-muted-foreground min-[900px]:text-sm"
               >
                 Review order sebelum checkout.
               </p>
@@ -81,42 +81,42 @@ export function OrderDrawer({
           </div>
         </DrawerHeader>
 
-        <div className="grid flex-1 auto-rows-min gap-3 overflow-y-auto p-4">
+        <div className="grid flex-1 auto-rows-min gap-2 overflow-y-auto p-2.5 min-[900px]:gap-3 min-[900px]:p-4">
           {items.length === 0 ? (
-            <div className="rounded-2xl bg-secondary p-4 text-sm text-foreground/70">
+            <div className="rounded-xl bg-secondary p-3 text-xs text-foreground/70 min-[900px]:rounded-2xl min-[900px]:p-4 min-[900px]:text-sm">
               Ketuk menu untuk mulai order.
             </div>
           ) : null}
 
           {items.map((item) => (
-            <div key={item.menu.id} className="rounded-2xl bg-secondary p-3">
-              <div className="grid gap-2 min-[520px]:flex min-[520px]:items-start">
+            <div key={item.menu.id} className="rounded-xl bg-secondary p-2.5 min-[900px]:rounded-2xl min-[900px]:p-3">
+              <div className="grid gap-1.5 min-[520px]:flex min-[520px]:items-start min-[900px]:gap-2">
                 <div className="mr-auto min-w-0">
-                  <div className="font-bold leading-tight">
+                  <div className="text-xs font-bold leading-tight min-[900px]:text-sm">
                     {item.menu.name}
                   </div>
-                  <div className="text-sm text-foreground/70">
+                  <div className="text-[11px] leading-tight text-foreground/70 min-[900px]:text-sm">
                     {rupiah.format(item.menu.price)}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 min-[900px]:gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    className="size-10 shrink-0 rounded-full"
+                    className="size-8 shrink-0 rounded-full text-xs min-[900px]:size-10 min-[900px]:text-sm"
                     onClick={() =>
                       onQuantityChange(item.menu.id, item.quantity - 1)
                     }
                   >
                     -
                   </Button>
-                  <div className="grid size-10 shrink-0 place-items-center font-black">
+                  <div className="grid size-8 shrink-0 place-items-center text-xs font-black min-[900px]:size-10 min-[900px]:text-sm">
                     {item.quantity}
                   </div>
                   <Button
                     type="button"
                     variant="outline"
-                    className="size-10 shrink-0 rounded-full"
+                    className="size-8 shrink-0 rounded-full text-xs min-[900px]:size-10 min-[900px]:text-sm"
                     onClick={() =>
                       onQuantityChange(item.menu.id, item.quantity + 1)
                     }
@@ -126,7 +126,7 @@ export function OrderDrawer({
                 </div>
               </div>
               <input
-                className={inputClass("mt-3 w-full text-sm")}
+                className={inputClass("mt-2 h-9 w-full text-xs min-[900px]:mt-3 min-[900px]:h-10 min-[900px]:text-sm")}
                 value={item.notes}
                 placeholder="Catatan, contoh: less ice"
                 maxLength={500}
@@ -138,29 +138,29 @@ export function OrderDrawer({
           ))}
 
           {lastOrder ? (
-            <div className="rounded-2xl bg-accent p-4 text-sm">
+            <div className="rounded-xl bg-accent p-3 text-xs min-[900px]:rounded-2xl min-[900px]:p-4 min-[900px]:text-sm">
               <div className="font-bold">Order {lastOrder.orderNumber}</div>
               <div>Subtotal {rupiah.format(lastOrder.subtotal)}</div>
               <div>
                 Pajak {lastOrder.taxPercentageSnapshot}%:{" "}
                 {rupiah.format(lastOrder.taxAmount)}
               </div>
-              <div className="text-lg font-black">
+              <div className="text-sm font-black min-[900px]:text-lg">
                 Total {rupiah.format(lastOrder.total)}
               </div>
             </div>
           ) : null}
 
           {message ? (
-            <div className="rounded-2xl bg-card p-3 text-sm font-semibold">
+            <div className="rounded-xl bg-card p-2.5 text-xs font-semibold min-[900px]:rounded-2xl min-[900px]:p-3 min-[900px]:text-sm">
               {message}
             </div>
           ) : null}
         </div>
 
-        <DrawerFooter className="border-t border-foreground/10">
-          <div className="rounded-2xl border border-foreground/10 p-4">
-            <div className="flex text-sm text-foreground">
+        <DrawerFooter className="gap-1.5 border-t border-foreground/10 p-2.5 min-[900px]:gap-2 min-[900px]:p-4">
+          <div className="rounded-xl border border-foreground/10 p-2.5 min-[900px]:rounded-2xl min-[900px]:p-4">
+            <div className="flex text-xs text-foreground min-[900px]:text-sm">
               <span className="mr-auto">Subtotal</span>
               <span>{rupiah.format(subtotal)}</span>
             </div>
@@ -170,7 +170,7 @@ export function OrderDrawer({
           </div>
           <Button
             type="button"
-            className="h-14 rounded-2xl text-base font-black"
+            className="h-10 rounded-xl text-sm font-black min-[900px]:h-14 min-[900px]:rounded-2xl min-[900px]:text-base"
             disabled={!items.length || submitting}
             onClick={onCheckout}
           >
@@ -179,7 +179,7 @@ export function OrderDrawer({
           <Button
             type="button"
             variant="outline"
-            className="h-12 rounded-2xl"
+            className="h-9 rounded-xl text-xs min-[900px]:h-12 min-[900px]:rounded-2xl min-[900px]:text-sm"
             onClick={() => onOpenChange(false)}
           >
             Tutup
