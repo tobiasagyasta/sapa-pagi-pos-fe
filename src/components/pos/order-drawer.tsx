@@ -7,7 +7,7 @@ import { rupiah } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { CartItem } from "@/stores/cart-store";
-import { Trash2 } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 
 type OrderDrawerProps = {
   open: boolean;
@@ -67,17 +67,31 @@ export function OrderDrawer({
                 Review order sebelum checkout.
               </p>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={!items.length || submitting}
-              onClick={onClear}
-              aria-label="Kosongkan keranjang"
-              title="Kosongkan keranjang"
-            >
-              <Trash2 />
-            </Button>
+            <div className="flex shrink-0 gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="size-8 min-[900px]:size-9"
+                disabled={!items.length || submitting}
+                onClick={onClear}
+                aria-label="Kosongkan keranjang"
+                title="Kosongkan keranjang"
+              >
+                <Trash2 className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="size-8 min-[900px]:size-9"
+                onClick={() => onOpenChange(false)}
+                aria-label="Tutup keranjang"
+                title="Tutup keranjang"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
           </div>
         </DrawerHeader>
 
@@ -170,19 +184,11 @@ export function OrderDrawer({
           </div>
           <Button
             type="button"
-            className="h-10 rounded-xl text-sm font-black min-[900px]:h-14 min-[900px]:rounded-2xl min-[900px]:text-base"
+            className="h-9 rounded-xl text-xs font-black min-[900px]:h-11 min-[900px]:rounded-2xl min-[900px]:text-sm"
             disabled={!items.length || submitting}
             onClick={onCheckout}
           >
             Checkout
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-9 rounded-xl text-xs min-[900px]:h-12 min-[900px]:rounded-2xl min-[900px]:text-sm"
-            onClick={() => onOpenChange(false)}
-          >
-            Tutup
           </Button>
         </DrawerFooter>
       </div>
