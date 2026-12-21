@@ -33,7 +33,16 @@ export function PosClient() {
       })
       .catch((error: ApiError) => alive && setLoadError(error.message))
       .finally(() => alive && setLoading(false));
-    return () => { alive = false; };
+    // Refresh signed image URLs before their 15-minute expiry.
+    const refresh = window.setInterval(() => {
+      menusApi.list()
+        .then((data) => { if (alive) setMenus(data); })
+        .catch(() => { /* Keep the current menu during transient outages. */ });
+    }, 12 * 60 * 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(refresh);
+    };
   }, []);
 
   const visibleMenus = menus.filter((menu) => menu.isAvailable &&

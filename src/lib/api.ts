@@ -79,6 +79,11 @@ export const categoriesApi = {
 };
 
 export const menusApi = {
+  uploadImage: async (id: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    await apiClient.post(`/menus/${id}/image`, body, { timeout: 60000 });
+  },
   list: () => unwrap<Menu[]>(apiClient.get("/menus")),
   create: (payload: {
     name: string;
