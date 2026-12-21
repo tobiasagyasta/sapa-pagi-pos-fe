@@ -3,7 +3,7 @@
 import { Trash2, X } from "lucide-react";
 import { QuantityControl } from "@/components/pos/quantity-control";
 import { Button } from "@/components/ui/button";
-import { DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { inputClass } from "@/components/ui/field";
 import { rupiah } from "@/lib/format";
 import type { Order } from "@/lib/types";
@@ -26,12 +26,9 @@ export function OrderDrawer({
   onQuantityChange, onNotesChange, onClear, onCheckout,
 }: OrderDrawerProps) {
   return (
-    <DrawerContent className="mx-auto w-full max-w-xl data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-3xl">
+    <DrawerContent aria-describedby={undefined} className="mx-auto w-full max-w-xl data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-3xl">
       <DrawerHeader className="flex-row items-center justify-between gap-2 border-b text-left">
-        <div className="text-left">
-          <DrawerTitle className="text-xl font-bold">Keranjang</DrawerTitle>
-          <DrawerDescription>Periksa pesanan sebelum checkout.</DrawerDescription>
-        </div>
+        <DrawerTitle className="text-xl font-bold">Keranjang</DrawerTitle>
         <div className="flex">
           <Button variant="ghost" size="icon" className="size-11" disabled={!items.length || submitting}
             aria-label="Kosongkan keranjang" onClick={onClear}><Trash2 /></Button>
@@ -39,7 +36,7 @@ export function OrderDrawer({
         </div>
       </DrawerHeader>
       <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-background p-4">
-        {!items.length && !lastOrder && <p className="py-6 text-center">Keranjang kosong. Pilih menu untuk mulai memesan.</p>}
+        {!items.length && !lastOrder && <p className="py-6 text-center">Keranjang kosong</p>}
         {items.map(({ menu, quantity, notes }) => (
           <article key={menu.id} className="rounded-2xl border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -51,7 +48,7 @@ export function OrderDrawer({
                 onChange={(n) => onQuantityChange(menu.id, n)} />
             </div>
             <input className={inputClass("mt-3 h-11 w-full bg-background text-base")}
-              aria-label={`Catatan untuk ${menu.name}`} placeholder="Catatan, contoh: less ice"
+              aria-label={`Catatan untuk ${menu.name}`} placeholder="Catatan"
               maxLength={500} value={notes} disabled={submitting} onChange={(e) => onNotesChange(menu.id, e.target.value)} />
           </article>
         ))}
@@ -68,7 +65,7 @@ export function OrderDrawer({
       <DrawerFooter className="border-t pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {items.length ? <>
           <p className="flex justify-between font-bold">Subtotal <span>{rupiah.format(subtotal)}</span></p>
-          <Button disabled={submitting} onClick={onCheckout} className="h-12 rounded-full bg-green-800 text-white hover:bg-green-900">
+          <Button disabled={submitting} onClick={onCheckout} className="h-12 rounded-full">
             {submitting ? "Memproses…" : "Checkout"}
           </Button>
         </> : <DrawerClose className="h-12 rounded-full bg-primary font-bold text-primary-foreground">Kembali ke menu</DrawerClose>}

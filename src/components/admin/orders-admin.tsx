@@ -15,7 +15,6 @@ import {
 import {
   Popover,
   PopoverContent,
-  PopoverDescription,
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
@@ -359,12 +358,6 @@ function OrderStatusAction({
           <PopoverTitle>
             {isComplete ? "Selesaikan order?" : "Batalkan order?"}
           </PopoverTitle>
-          <PopoverDescription>
-            {isComplete
-              ? "Order akan ditandai selesai."
-              : "Order akan ditandai batal."}{" "}
-            Tindakan ini hanya bisa dilakukan untuk order pending.
-          </PopoverDescription>
         </PopoverHeader>
         <div className="flex gap-2">
           <Button

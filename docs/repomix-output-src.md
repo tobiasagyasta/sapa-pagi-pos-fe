@@ -122,7 +122,7 @@ import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
 import { trimLowercaseString } from '../../common/transformers/string.transformers';
 
 export class LoginDto {
-  @ApiProperty({ example: 'admin@sapapagi.test' })
+  @ApiProperty({ example: 'admin@adakitchen.test' })
   @Transform(trimLowercaseString)
   @IsEmail()
   email!: string;
@@ -698,7 +698,7 @@ export const dataSourceOptions: DataSourceOptions = {
   username: process.env.DATABASE_USER ?? process.env.DB_USERNAME ?? 'postgres',
   password:
     process.env.DATABASE_PASSWORD ?? process.env.DB_PASSWORD ?? 'password',
-  database: process.env.DATABASE_NAME ?? process.env.DB_DATABASE ?? 'sapa-pagi',
+  database: process.env.DATABASE_NAME ?? process.env.DB_DATABASE ?? 'ada-kitchen',
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
   migrations: [__dirname + '/../database/migrations/*{.ts,.js}'],
   synchronize: parseBoolean(process.env.DB_SYNCHRONIZE, true),
@@ -1592,7 +1592,7 @@ export class CreateUserDto {
   @MaxLength(120)
   name!: string;
 
-  @ApiProperty({ example: 'admin@sapapagi.test' })
+  @ApiProperty({ example: 'admin@adakitchen.test' })
   @Transform(trimLowercaseString)
   @IsEmail()
   @MaxLength(180)
@@ -1981,7 +1981,7 @@ async function bootstrap() {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Sapa Pagi POS API')
+    .setTitle('Ada Kitchen POS API')
     .setDescription('Lightweight POS backend API')
     .setVersion('1.0')
     .addBearerAuth()

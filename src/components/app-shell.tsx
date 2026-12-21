@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { clearSession, getStoredRole } from "@/lib/auth";
@@ -30,9 +31,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-10 border-b border-foreground/10 bg-background/95 px-3 py-3">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <Link href="/" className="mr-auto leading-tight" prefetch={false}>
-            <div className="text-lg font-bold">Sapa Pagi</div>
+            <Image src="/ada-kitchen.png" alt="Ada Kitchen SCBD" width={90} height={52} />
           </Link>
-          <nav className="hidden gap-2 sm:flex">
+          <nav className="hidden gap-2 md:flex">
             {links
               .filter((link) => !link.admin || role === "ADMIN")
               .map((link) => (
@@ -60,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Keluar
           </Button>
         </div>
-        <nav className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto sm:hidden">
+        <nav className="mx-auto mt-3 flex max-w-6xl gap-2 overflow-x-auto md:hidden">
           {links
             .filter((link) => !link.admin || role === "ADMIN")
             .map((link) => (

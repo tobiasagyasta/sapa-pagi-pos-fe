@@ -4,7 +4,7 @@ export function QuantityControl({ name, quantity, onChange, disabled }: {
   name: string; quantity: number; onChange: (quantity: number) => void; disabled?: boolean;
 }) {
   return (
-    <div className="inline-flex items-center rounded-full border border-green-700 bg-card text-green-800 shadow-sm">
+    <div className="inline-flex items-center rounded-full border border-primary bg-card text-primary shadow-sm">
       <button disabled={disabled} aria-label={`Kurangi ${name}`} onClick={() => onChange(quantity - 1)}
         className="grid size-11 place-items-center"><Minus className="size-4" /></button>
       <span className="min-w-4 text-center text-sm font-bold tabular-nums">{quantity}</span>

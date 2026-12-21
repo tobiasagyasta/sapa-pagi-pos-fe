@@ -70,10 +70,6 @@ export function SettingsAdmin() {
                   }
                 />
               </Field>
-              <p className="text-sm text-foreground/70">
-                Frontend hanya menampilkan. Perhitungan subtotal, pajak, dan
-                total order tetap dilakukan backend.
-              </p>
               <Button type="submit" className="h-12 w-full rounded-2xl sm:w-48">
                 Simpan
               </Button>

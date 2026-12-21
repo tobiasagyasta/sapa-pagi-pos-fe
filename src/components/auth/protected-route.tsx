@@ -22,9 +22,6 @@ export function ProtectedRoute({
         <div className="max-w-md rounded-3xl bg-card p-6 shadow-xs ring-1 ring-foreground/10">
           <p className="text-sm font-bold uppercase tracking-wide text-foreground/60">403</p>
           <h1 className="mt-2 text-2xl font-black">Akses ditolak</h1>
-          <p className="mt-2 text-sm text-foreground/70">
-            Akun ini tidak memiliki role yang diperlukan untuk membuka halaman ini.
-          </p>
         </div>
       </main>
     )

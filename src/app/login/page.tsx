@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, inputClass } from "@/components/ui/field"
@@ -36,9 +37,10 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-4 text-foreground">
       <Card className="w-full max-w-md rounded-3xl">
-        <CardHeader>
-          <CardTitle className="text-3xl font-black">Sapa Pagi POS</CardTitle>
-          <p className="text-sm text-foreground/70">Masuk sebagai admin atau kasir.</p>
+        <CardHeader className="text-center">
+          <CardTitle>
+            <Image src="/ada-kitchen.png" alt="Ada Kitchen SCBD" width={192} height={111} className="mx-auto mb-4" />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <form className="grid gap-4" onSubmit={login}>

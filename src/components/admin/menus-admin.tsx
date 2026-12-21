@@ -113,7 +113,7 @@ export function MenusAdmin() {
             </Field>
             </fieldset>
             <div className="col-span-full grid gap-2 rounded-2xl border border-dashed p-4">
-              {pendingId && <p role="status">Menu sudah tersimpan. Coba unggah lagi atau lanjutkan tanpa gambar.</p>}
+              {pendingId && <p role="status">Menu sudah tersimpan.</p>}
               <label className="grid gap-2 text-sm font-semibold">
                 Gambar menu (opsional)
                 <span className="font-normal text-muted-foreground">JPEG, PNG, atau WebP · Maksimal 5 MB</span>

@@ -1,7 +1,7 @@
 import type { LoginResponse, User, UserRole } from "@/lib/types"
 
-const TOKEN_KEY = "sapa-pagi-token"
-const USER_KEY = "sapa-pagi-user"
+const TOKEN_KEY = "ada-kitchen-token"
+const USER_KEY = "ada-kitchen-user"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 
 function getCookie(name: string) {
