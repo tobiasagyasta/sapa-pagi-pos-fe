@@ -11,6 +11,10 @@ import type { ApiError, Category, Menu } from "@/lib/types"
 
 export function MenusAdmin() {
   const [menus, setMenus] = useState<Menu[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalMenus, setTotalMenus] = useState(0)
+  const [loadingMenus, setLoadingMenus] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [message, setMessage] = useState("")
   const [image, setImage] = useState<{ file: File; url: string } | null>(null)
@@ -34,18 +38,32 @@ export function MenusAdmin() {
   }
   const [form, setForm] = useState({ name: "", description: "", price: "", categoryId: "", isAvailable: true })
 
-  async function load() {
-    const [menuData, categoryData] = await Promise.all([menusApi.list(), categoriesApi.list()])
-    setMenus(menuData)
-    setCategories(categoryData)
-    setForm((current) => ({ ...current, categoryId: current.categoryId || categoryData[0]?.id || "" }))
+  async function load(targetPage = page) {
+    setLoadingMenus(true)
+    setMessage("")
+    try {
+      const [menuResponse, categoryData] = await Promise.all([menusApi.list(targetPage), categoriesApi.list()])
+      if (targetPage > 1 && !menuResponse.data.length && menuResponse.meta.totalPages < targetPage) {
+        setPage(menuResponse.meta.totalPages || 1)
+        return
+      }
+      setMenus(menuResponse.data)
+      setTotalPages(menuResponse.meta.totalPages || 1)
+      setTotalMenus(menuResponse.meta.total)
+      setCategories(categoryData)
+      setForm((current) => ({ ...current, categoryId: current.categoryId || categoryData[0]?.id || "" }))
+    } finally {
+      setLoadingMenus(false)
+    }
   }
 
   useEffect(() => {
     queueMicrotask(() => {
-      load().catch((error: ApiError) => setMessage(error.message))
+      load(page).catch((error: ApiError) => setMessage(error.message))
     })
-  }, [])
+  // Load the selected page when navigating; mutations call load explicitly.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page])
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -171,6 +189,14 @@ export function MenusAdmin() {
             </CardContent>
           </Card>
         ))}
+      </div>
+      {loadingMenus ? <p role="status">Memuat daftar menu…</p> : null}
+      <div className="flex items-center justify-between gap-3">
+        <Button type="button" variant="outline" disabled={loadingMenus || page <= 1}
+          onClick={() => setPage((current) => current - 1)}>Sebelumnya</Button>
+        <span className="text-sm">Halaman {page} dari {totalPages} · {totalMenus} menu</span>
+        <Button type="button" variant="outline" disabled={loadingMenus || page >= totalPages}
+          onClick={() => setPage((current) => current + 1)}>Berikutnya</Button>
       </div>
     </main>
   )

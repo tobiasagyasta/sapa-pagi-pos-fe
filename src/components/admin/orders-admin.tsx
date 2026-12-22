@@ -5,14 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, inputClass } from "@/components/ui/field";
 import {
-  Pagination,
-  PaginationButton,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import {
   Popover,
   PopoverContent,
   PopoverHeader,
@@ -20,7 +12,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ordersApi } from "@/lib/api";
+import { getStoredRole } from "@/lib/auth";
 import { formatDate, rupiah } from "@/lib/format";
+import { notifyPendingOrdersChanged } from "@/lib/order-count";
 import { cn } from "@/lib/utils";
 import type { ApiError, Order } from "@/lib/types";
 import { CheckIcon, XIcon } from "lucide-react";
@@ -46,53 +40,57 @@ const statusBadgeClass: Record<Order["status"], string> = {
   CANCELLED: "bg-red-100 text-red-900 ring-1 ring-red-300",
 };
 
-export function OrdersAdmin() {
+export function OrdersAdmin({ view = "current" }: { view?: "current" | "history" }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
-  const [createdAtInput, setCreatedAtInput] = useState(() =>
-    formatDateInput(new Date()),
-  );
-  const [createdAt, setCreatedAt] = useState(() => formatDateInput(new Date()));
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [startInput, setStartInput] = useState(() => `${formatDateInput(new Date())}T00:00`);
+  const [endInput, setEndInput] = useState(() => `${formatDateInput(new Date())}T23:59`);
+  const [range, setRange] = useState(() => ({
+    start: `${formatDateInput(new Date())}T00:00`,
+    end: `${formatDateInput(new Date())}T23:59`,
+  }));
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let alive = true;
 
     queueMicrotask(() => {
       setLoading(true);
-      ordersApi
-        .list({ page, limit, createdAt })
-        .then((response) => {
+      setMessage("");
+      loadAllOrders()
+        .then((nextOrders) => {
           if (!alive) return;
-          const nextOrders = Array.isArray(response.data) ? response.data : [];
           setOrders(nextOrders);
-          setTotalPages(response.meta?.totalPages || 1);
         })
-        .catch((error: ApiError) => setMessage(error.message))
+        .catch((error: ApiError) => {
+          if (alive) setMessage(error.message);
+        })
         .finally(() => alive && setLoading(false));
     });
 
     return () => {
       alive = false;
     };
-  }, [createdAt, page]);
+  }, [refresh]);
 
-  const totalSales =
-    Array.isArray(orders) && orders.length
-      ? orders.reduce((sum, order) => sum + order.total, 0)
-      : 0;
-  const totalItems =
-    Array.isArray(orders) && orders.length
-      ? orders.reduce(
-          (sum, order) =>
-            sum +
-            order.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
-          0,
-        )
-      : 0;
+  const startTime = new Date(range.start).getTime();
+  // Include the entire selected end minute.
+  const endTime = new Date(range.end).getTime() + 60_000;
+  const visibleOrders = orders.filter((order) =>
+    view === "current"
+      ? order.status === "PENDING"
+      : order.status !== "PENDING" &&
+        new Date(order.createdAt).getTime() >= startTime &&
+        new Date(order.createdAt).getTime() < endTime,
+  );
+  const completedOrders = visibleOrders.filter((order) => order.status === "COMPLETED");
+  const totalSales = completedOrders.reduce((sum, order) => sum + order.total, 0);
+  const totalItems = completedOrders.reduce(
+    (sum, order) => sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+    0,
+  );
 
   function updateStatus(order: Order, status: Order["status"]) {
     setMessage("");
@@ -102,11 +100,12 @@ export function OrdersAdmin() {
       .then((updatedOrder) => {
         setOrders((currentOrders) =>
           currentOrders.map((currentOrder) =>
-            currentOrder.id === updatedOrder.id
+            currentOrder.id === order.id
               ? { ...currentOrder, ...updatedOrder, items: currentOrder.items }
               : currentOrder,
           ),
         );
+        notifyPendingOrdersChanged();
         toast.success("Status order berhasil diperbarui");
       })
       .catch((error: ApiError) => {
@@ -116,41 +115,62 @@ export function OrdersAdmin() {
       .finally(() => setUpdatingOrderId(null));
   }
 
-  function searchOrders() {
-    setCreatedAt(createdAtInput);
-    setPage(1);
-  }
-
-  const visiblePages = getVisiblePages(page, totalPages);
-
   return (
     <main className="mx-auto grid max-w-5xl gap-4 p-3 pb-8">
+      <h1 className="text-2xl font-black">
+        {view === "current" ? "Order Saat Ini" : "Riwayat Order"}
+      </h1>
+      {view === "history" ? (
       <Card className="rounded-3xl" size="sm">
         <CardContent>
-          <form className="grid gap-3 sm:grid-cols-[1fr_auto]" onSubmit={(event) => {
+          <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => {
             event.preventDefault();
-            searchOrders();
+            if (new Date(startInput).getTime() > new Date(endInput).getTime()) {
+              setMessage("Waktu mulai harus sebelum waktu akhir.");
+              return;
+            }
+            setMessage("");
+            setRange({ start: startInput, end: endInput });
           }}>
-            <Field label="Tanggal order">
+            <Field label="Dari">
               <input
                 className={inputClass()}
-                type="date"
-                value={createdAtInput}
-                onChange={(event) => setCreatedAtInput(event.target.value)}
+                type="datetime-local"
+                required
+                value={startInput}
+                onChange={(event) => setStartInput(event.target.value)}
               />
             </Field>
-            <Button type="submit" className="h-12 self-end rounded-2xl px-6" disabled={loading}>
+            <Field label="Sampai">
+              <input
+                className={inputClass()}
+                type="datetime-local"
+                required
+                value={endInput}
+                onChange={(event) => setEndInput(event.target.value)}
+              />
+            </Field>
+            <Button type="submit" className="h-12 self-end rounded-2xl px-6">
               Cari
             </Button>
           </form>
         </CardContent>
       </Card>
+      ) : (
+        <Button type="button" variant="outline" className="justify-self-start rounded-full"
+          disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
+          Muat ulang
+        </Button>
+      )}
 
+      {view === "history" ? (
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="rounded-3xl" size="sm">
           <CardContent>
-            <div className="text-sm text-foreground/70">Total order</div>
-            <div className="text-2xl font-black">{orders.length}</div>
+            <div className="text-sm text-foreground/70">Order selesai / batal</div>
+            <div className="text-2xl font-black">
+              {completedOrders.length} / {visibleOrders.length - completedOrders.length}
+            </div>
           </CardContent>
         </Card>
         <Card className="rounded-3xl" size="sm">
@@ -168,14 +188,15 @@ export function OrdersAdmin() {
           </CardContent>
         </Card>
       </div>
+      ) : null}
 
       {loading ? (
-        <div className="rounded-3xl bg-card p-6">Memuat riwayat order...</div>
+        <div className="rounded-3xl bg-card p-6">Memuat order...</div>
       ) : null}
-      {/* {message ? <div className="rounded-3xl bg-card p-4 text-sm font-semibold">{message}</div> : null} */}
+      {message ? <div role="alert" className="rounded-3xl bg-red-50 p-4 text-sm font-semibold text-red-800">{message}</div> : null}
 
       <div className="grid gap-3">
-        {orders.map((order) => (
+        {!loading && !message && visibleOrders.map((order) => (
           <Card
             key={order.id}
             className={cn("rounded-3xl border", statusCardClass[order.status])}
@@ -185,7 +206,7 @@ export function OrdersAdmin() {
                 <div className="mr-auto">
                   <CardTitle>{order.orderNumber}</CardTitle>
                   <div className="text-sm text-foreground/70">
-                    {formatDate(order.createdAt)} · {order.cashier.name}
+                     {formatDate(order.createdAt)} · {order.cashier?.name ?? "Kasir"}
                   </div>
                 </div>
                 <div
@@ -236,7 +257,7 @@ export function OrdersAdmin() {
                   <span>{rupiah.format(order.total)}</span>
                 </div>
               </div>
-              {order.status === "PENDING" ? (
+               {order.status === "PENDING" && getStoredRole() === "ADMIN" ? (
                 <div className="flex flex-wrap gap-2">
                   <OrderStatusAction
                     order={order}
@@ -257,49 +278,10 @@ export function OrdersAdmin() {
         ))}
       </div>
 
-      {!loading && !orders.length && !message ? (
+      {!loading && !visibleOrders.length && !message ? (
         <div className="rounded-3xl bg-card p-6 text-sm text-foreground/70">
-          Belum ada order.
+          {view === "current" ? "Tidak ada order pending." : "Tidak ada riwayat order dalam rentang waktu ini."}
         </div>
-      ) : null}
-
-      {totalPages > 1 ? (
-        <Pagination>
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                type="button"
-                disabled={page === 1 || loading}
-                onClick={() =>
-                  setPage((currentPage) => Math.max(1, currentPage - 1))
-                }
-              />
-            </PaginationItem>
-            {visiblePages.map((visiblePage) => (
-              <PaginationItem key={visiblePage}>
-                <PaginationButton
-                  type="button"
-                  isActive={page === visiblePage}
-                  disabled={loading}
-                  onClick={() => setPage(visiblePage)}
-                >
-                  {visiblePage}
-                </PaginationButton>
-              </PaginationItem>
-            ))}
-            <PaginationItem>
-              <PaginationNext
-                type="button"
-                disabled={page === totalPages || loading}
-                onClick={() =>
-                  setPage((currentPage) =>
-                    Math.min(totalPages, currentPage + 1),
-                  )
-                }
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
       ) : null}
     </main>
   );
@@ -389,10 +371,13 @@ function formatDateInput(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function getVisiblePages(page: number, totalPages: number) {
-  const start = Math.max(1, Math.min(page - 1, totalPages - 2));
-  return Array.from(
-    { length: Math.min(3, totalPages) },
-    (_, index) => start + index,
-  );
+async function loadAllOrders() {
+  const first = await ordersApi.list({ page: 1, limit });
+  const orders = Array.isArray(first.data) ? [...first.data] : [];
+  const totalPages = first.meta?.totalPages ?? 1;
+  for (let page = 2; page <= totalPages; page++) {
+    const response = await ordersApi.list({ page, limit });
+    if (Array.isArray(response.data)) orders.push(...response.data);
+  }
+  return orders;
 }

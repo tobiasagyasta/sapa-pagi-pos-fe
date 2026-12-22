@@ -6,13 +6,11 @@ import { Button } from "@/components/ui/button";
 import { DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { inputClass } from "@/components/ui/field";
 import { rupiah } from "@/lib/format";
-import type { Order } from "@/lib/types";
 import type { CartItem } from "@/stores/cart-store";
 
 type OrderDrawerProps = {
   items: CartItem[];
   subtotal: number;
-  lastOrder: Order | null;
   message: string;
   submitting: boolean;
   onQuantityChange: (menuId: string, quantity: number) => void;
@@ -22,7 +20,7 @@ type OrderDrawerProps = {
 };
 
 export function OrderDrawer({
-  items, subtotal, lastOrder, message, submitting,
+  items, subtotal, message, submitting,
   onQuantityChange, onNotesChange, onClear, onCheckout,
 }: OrderDrawerProps) {
   return (
@@ -36,7 +34,7 @@ export function OrderDrawer({
         </div>
       </DrawerHeader>
       <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-background p-4">
-        {!items.length && !lastOrder && <p className="py-6 text-center">Keranjang kosong</p>}
+        {!items.length && <p className="py-6 text-center">Keranjang kosong</p>}
         {items.map(({ menu, quantity, notes }) => (
           <article key={menu.id} className="rounded-2xl border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -52,14 +50,6 @@ export function OrderDrawer({
               maxLength={500} value={notes} disabled={submitting} onChange={(e) => onNotesChange(menu.id, e.target.value)} />
           </article>
         ))}
-        {lastOrder && (
-          <div role="status" className="space-y-1 rounded-2xl border bg-card p-4">
-            <h3 className="mb-3 font-bold text-green-800">Order {lastOrder.orderNumber} berhasil dibuat</h3>
-            <p className="flex justify-between">Subtotal <span>{rupiah.format(lastOrder.subtotal)}</span></p>
-            <p className="flex justify-between">Pajak {lastOrder.taxPercentageSnapshot}% <span>{rupiah.format(lastOrder.taxAmount)}</span></p>
-            <p className="flex justify-between border-t pt-2 font-bold">Total <span>{rupiah.format(lastOrder.total)}</span></p>
-          </div>
-        )}
         {message && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{message}</p>}
       </div>
       <DrawerFooter className="border-t pb-[calc(1rem+env(safe-area-inset-bottom))]">

@@ -1,17 +1,21 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ordersApi } from "@/lib/api";
 import { clearSession, getStoredRole } from "@/lib/auth";
+import { pendingOrdersChangedEvent } from "@/lib/order-count";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/", label: "POS", admin: false },
+  { href: "/admin/orders", label: "Orders", admin: false },
+  { href: "/admin/orders/history", label: "Riwayat", admin: true },
   { href: "/admin/menus", label: "Menu", admin: true },
   { href: "/admin/categories", label: "Kategori", admin: true },
-  { href: "/admin/orders", label: "Order", admin: false },
   { href: "/admin/users", label: "User", admin: true },
   { href: "/admin/settings", label: "Pengaturan", admin: true },
 ];
@@ -20,6 +24,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const role = getStoredRole();
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    let requestId = 0;
+    function refreshCount() {
+      const currentRequest = ++requestId;
+      ordersApi.pendingCount()
+        .then(({ count }) => {
+          if (alive && currentRequest === requestId) setPendingCount(count);
+        })
+        .catch(() => {
+          if (alive && currentRequest === requestId) setPendingCount(null);
+        });
+    }
+
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible") refreshCount();
+    }
+
+    refreshCount();
+    const interval = window.setInterval(refreshWhenVisible, 15_000);
+    window.addEventListener(pendingOrdersChangedEvent, refreshCount);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(interval);
+      window.removeEventListener(pendingOrdersChangedEvent, refreshCount);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
 
   function logout() {
     clearSession();
@@ -31,7 +68,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-10 border-b border-foreground/10 bg-background/95 px-3 py-3">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <Link href="/" className="mr-auto leading-tight" prefetch={false}>
-            <Image src="/ada-kitchen.png" alt="Ada Kitchen SCBD" width={90} height={52} />
+            <Image
+              src="/ada-kitchen.png"
+              alt="Ada Kitchen SCBD"
+              width={90}
+              height={52}
+            />
           </Link>
           <nav className="hidden gap-2 md:flex">
             {links
@@ -49,6 +91,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   {link.label}
+                  {link.href === "/admin/orders" && pendingCount !== null ? (
+                    <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-yellow-100 px-1.5 py-0.5 text-xs font-bold text-yellow-900"
+                      aria-label={`${pendingCount} order pending`}>
+                      {pendingCount}
+                    </span>
+                  ) : null}
                 </Link>
               ))}
           </nav>
@@ -76,7 +124,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : "bg-card",
                 )}
               >
-                {link.label}
+                  {link.label}
+                  {link.href === "/admin/orders" && pendingCount !== null ? (
+                    <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-yellow-100 px-1.5 py-0.5 text-xs font-bold text-yellow-900"
+                      aria-label={`${pendingCount} order pending`}>
+                      {pendingCount}
+                    </span>
+                  ) : null}
               </Link>
             ))}
         </nav>

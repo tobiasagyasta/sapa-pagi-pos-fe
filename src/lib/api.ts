@@ -84,7 +84,8 @@ export const menusApi = {
     body.append("file", file);
     await apiClient.post(`/menus/${id}/image`, body, { timeout: 60000 });
   },
-  list: () => unwrap<Menu[]>(apiClient.get("/menus")),
+  list: (page = 1) =>
+    unwrapPaginated<Menu>(apiClient.get("/menus", { params: { page } })),
   create: (payload: {
     name: string;
     description?: string;
@@ -109,6 +110,8 @@ export const menusApi = {
 };
 
 export const ordersApi = {
+  pendingCount: () =>
+    unwrap<{ count: number }>(apiClient.get("/orders/pending/count")),
   list: (params?: FindOrdersQuery) =>
     unwrapPaginated<Order>(apiClient.get("/orders", { params })),
   create: (payload: CreateOrderPayload) =>
