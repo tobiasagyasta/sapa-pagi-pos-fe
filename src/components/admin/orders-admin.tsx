@@ -12,7 +12,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ordersApi } from "@/lib/api";
-import { getStoredRole } from "@/lib/auth";
 import { formatDate, rupiah } from "@/lib/format";
 import { notifyPendingOrdersChanged } from "@/lib/order-count";
 import { cn } from "@/lib/utils";
@@ -257,7 +256,7 @@ export function OrdersAdmin({ view = "current" }: { view?: "current" | "history"
                   <span>{rupiah.format(order.total)}</span>
                 </div>
               </div>
-               {order.status === "PENDING" && getStoredRole() === "ADMIN" ? (
+              {order.status === "PENDING" ? (
                 <div className="flex flex-wrap gap-2">
                   <OrderStatusAction
                     order={order}
