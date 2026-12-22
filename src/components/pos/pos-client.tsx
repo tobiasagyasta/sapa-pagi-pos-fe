@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ChevronUp, Utensils, ShoppingBag } from "lucide-react";
+import { ChevronUp, Search, Utensils, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { OrderDrawer } from "@/components/pos/order-drawer";
 import { QuantityControl } from "@/components/pos/quantity-control";
@@ -16,14 +16,21 @@ import { useCartStore } from "@/stores/cart-store";
 
 const pageSize = 5;
 
-export function PosClient({ categories: initialCategories }: {
+export function PosClient({
+  categories: initialCategories,
+}: {
   categories: Pick<Category, "id" | "name">[] | null;
 }) {
   const router = useRouter();
   const [categories, setCategories] = useState(initialCategories);
   const [categoryError, setCategoryError] = useState("");
   const [categoryRetry, setCategoryRetry] = useState(0);
-  const [query, setQuery] = useState<{ page: number; categoryId?: string }>({ page: 1 });
+  const [searchInput, setSearchInput] = useState("");
+  const [query, setQuery] = useState<{
+    page: number;
+    categoryId?: string;
+    search?: string;
+  }>({ page: 1 });
   const { page: menuPage, categoryId } = query;
   const [menus, setMenus] = useState<Menu[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -37,31 +44,62 @@ export function PosClient({ categories: initialCategories }: {
   useEffect(() => {
     if (categories !== null) return;
     let alive = true;
-    categoriesApi.list()
-      .then((data) => { if (alive) setCategories(data); })
-      .catch((error: ApiError) => { if (alive) setCategoryError(error.message); });
-    return () => { alive = false; };
+    categoriesApi
+      .list()
+      .then((data) => {
+        if (alive) setCategories(data);
+      })
+      .catch((error: ApiError) => {
+        if (alive) setCategoryError(error.message);
+      });
+    return () => {
+      alive = false;
+    };
   }, [categories, categoryRetry]);
+
+  useEffect(() => {
+    const search = searchInput.trim() || undefined;
+    if (search === query.search) return;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setLoadError("");
+      setTotalMenuPages(1);
+      setQuery((current) => ({ ...current, page: 1, search }));
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, query.search]);
 
   useEffect(() => {
     const controller = new AbortController();
     async function load(background: boolean) {
       try {
         const { page, categoryId } = query;
-        const { data, meta } = await menusApi.list(page, categoryId, controller.signal);
+        const { data, meta } = await menusApi.list(
+          page,
+          categoryId,
+          controller.signal,
+          query.search,
+        );
         if (controller.signal.aborted) return;
-        const matches = data.filter((menu) => menu.isAvailable &&
-          (!categoryId || (menu.categoryId ?? menu.category?.id) === categoryId));
+        const matches = data.filter(
+          (menu) =>
+            menu.isAvailable &&
+            (!categoryId ||
+              (menu.categoryId ?? menu.category?.id) === categoryId),
+        );
         // Older servers may return the entire catalog without pagination.
         const fullCatalog = data.length > pageSize;
         const offset = fullCatalog ? (page - 1) * pageSize : 0;
         setMenus(matches.slice(offset, offset + pageSize));
-        setTotalMenuPages(fullCatalog
-          ? Math.max(1, Math.ceil(matches.length / pageSize))
-          : meta.totalPages || Math.ceil(meta.total / pageSize) || 1);
+        setTotalMenuPages(
+          fullCatalog
+            ? Math.max(1, Math.ceil(matches.length / pageSize))
+            : meta.totalPages || Math.ceil(meta.total / pageSize) || 1,
+        );
         setLoadError("");
       } catch (error) {
-        if (!controller.signal.aborted && !background) setLoadError((error as ApiError).message);
+        if (!controller.signal.aborted && !background)
+          setLoadError((error as ApiError).message);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -77,7 +115,7 @@ export function PosClient({ categories: initialCategories }: {
   function showPage(page: number, category = categoryId) {
     const nextCategory = category === "ALL" ? undefined : category;
     if (nextCategory !== categoryId) setTotalMenuPages(1);
-    setQuery({ page, categoryId: nextCategory });
+    setQuery({ ...query, page, categoryId: nextCategory });
     setLoadError("");
     setLoading(true);
   }
@@ -116,45 +154,79 @@ export function PosClient({ categories: initialCategories }: {
 
   return (
     <main className="mx-auto max-w-5xl px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6">
-      {/* <header className="rounded-3xl bg-primary px-5 py-6 text-primary-foreground sm:px-8">
-        <h1 className="text-3xl font-black tracking-tight">Pesanan baru</h1>
-      </header> */}
+      <div className="relative max-w-sm">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          type="search"
+          aria-label="Cari menu"
+          placeholder="Search"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          className="h-10 w-full rounded-full border bg-card pl-9 pr-3 text-base focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
+        />
+      </div>
       <div
         aria-label="Kategori menu"
         role="group"
         className="flex gap-2 overflow-x-auto py-4"
       >
-        {[{ id: "ALL", name: "Semua" }, ...(categories ?? [])].map(({ id, name }) => (
-          <button
-            key={id}
-            aria-pressed={(categoryId ?? "ALL") === id}
-            onClick={() => showPage(1, id)}
-            className="min-h-11 shrink-0 rounded-full border bg-card px-5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
-            {name}
-          </button>
-        ))}
+        {[{ id: "ALL", name: "Semua" }, ...(categories ?? [])].map(
+          ({ id, name }) => (
+            <button
+              key={id}
+              aria-pressed={(categoryId ?? "ALL") === id}
+              onClick={() => showPage(1, id)}
+              className="min-h-11 shrink-0 rounded-full border bg-card px-5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {name}
+            </button>
+          ),
+        )}
       </div>
       {categories === null && (
         <p role="alert" className="pb-4 text-destructive">
           {categoryError || "Memuat kategori…"}{" "}
-          {categoryError && <button className="underline" onClick={() => {
-            setCategoryError("");
-            setCategoryRetry((n) => n + 1);
-          }}>Coba lagi</button>}
+          {categoryError && (
+            <button
+              className="underline"
+              onClick={() => {
+                setCategoryError("");
+                setCategoryRetry((n) => n + 1);
+              }}
+            >
+              Coba lagi
+            </button>
+          )}
         </p>
       )}
       <section className="rounded-3xl border bg-card px-4 sm:px-6">
         <h2 className="border-b py-4 text-xl font-bold">
-          {categories?.find((c) => c.id === categoryId)?.name ??
-            "Semua menu"}
+          {categories?.find((c) => c.id === categoryId)?.name ?? "Semua menu"}
         </h2>
-        <nav aria-label="Halaman menu" className="flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm">
-          <button disabled={loading || menuPage <= 1} onClick={() => showPage(menuPage - 1)}
-            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40">Sebelumnya</button>
-          <span aria-live="polite">{menuPage} / {totalMenuPages}</span>
-          <button disabled={loading || menuPage >= totalMenuPages} onClick={() => showPage(menuPage + 1)}
-            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40">Berikutnya</button>
+        <nav
+          aria-label="Halaman menu"
+          className="flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm"
+        >
+          <button
+            disabled={loading || menuPage <= 1}
+            onClick={() => showPage(menuPage - 1)}
+            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40"
+          >
+            Sebelumnya
+          </button>
+          <span aria-live="polite">
+            {menuPage} / {totalMenuPages}
+          </span>
+          <button
+            disabled={loading || menuPage >= totalMenuPages}
+            onClick={() => showPage(menuPage + 1)}
+            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40"
+          >
+            Berikutnya
+          </button>
         </nav>
         {loading ? (
           <p role="status" className="py-8 text-center">
@@ -240,7 +312,10 @@ export function PosClient({ categories: initialCategories }: {
         ) : null}
         {loadError ? (
           <p role="alert" className="py-3 text-center text-destructive">
-            {loadError} <button className="underline" onClick={() => showPage(menuPage)}>Coba lagi</button>
+            {loadError}{" "}
+            <button className="underline" onClick={() => showPage(menuPage)}>
+              Coba lagi
+            </button>
           </p>
         ) : null}
       </section>

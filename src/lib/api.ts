@@ -84,8 +84,8 @@ export const menusApi = {
     body.append("file", file);
     await apiClient.post(`/menus/${id}/image`, body, { timeout: 60000 });
   },
-  list: (page = 1, categoryId?: string, signal?: AbortSignal) =>
-    unwrapPaginated<Menu>(apiClient.get("/menus", { params: { page, categoryId }, signal })),
+  list: (page = 1, categoryId?: string, signal?: AbortSignal, search?: string) =>
+    unwrapPaginated<Menu>(apiClient.get("/menus", { params: { page, categoryId, search }, signal })),
   create: (payload: {
     name: string;
     description?: string;
