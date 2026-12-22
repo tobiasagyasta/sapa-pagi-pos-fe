@@ -38,11 +38,23 @@ export function MenusAdmin() {
   }
   const [form, setForm] = useState({ name: "", description: "", price: "", categoryId: "", isAvailable: true })
 
+  useEffect(() => {
+    let alive = true
+    categoriesApi.list()
+      .then((categoryData) => {
+        if (!alive) return
+        setCategories(categoryData)
+        setForm((current) => ({ ...current, categoryId: current.categoryId || categoryData[0]?.id || "" }))
+      })
+      .catch((error: ApiError) => { if (alive) setMessage(error.message) })
+    return () => { alive = false }
+  }, [])
+
   async function load(targetPage = page) {
     setLoadingMenus(true)
     setMessage("")
     try {
-      const [menuResponse, categoryData] = await Promise.all([menusApi.list(targetPage), categoriesApi.list()])
+      const menuResponse = await menusApi.list(targetPage)
       if (targetPage > 1 && !menuResponse.data.length && menuResponse.meta.totalPages < targetPage) {
         setPage(menuResponse.meta.totalPages || 1)
         return
@@ -50,8 +62,6 @@ export function MenusAdmin() {
       setMenus(menuResponse.data)
       setTotalPages(menuResponse.meta.totalPages || 1)
       setTotalMenus(menuResponse.meta.total)
-      setCategories(categoryData)
-      setForm((current) => ({ ...current, categoryId: current.categoryId || categoryData[0]?.id || "" }))
     } finally {
       setLoadingMenus(false)
     }

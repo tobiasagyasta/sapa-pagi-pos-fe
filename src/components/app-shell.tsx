@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
 
     refreshCount();
-    const interval = window.setInterval(refreshWhenVisible, 15_000);
+    const interval = window.setInterval(refreshWhenVisible, 2 * 60 * 1000);
     window.addEventListener(pendingOrdersChangedEvent, refreshCount);
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronUp, Utensils, ShoppingBag } from "lucide-react";
@@ -14,94 +14,74 @@ import { notifyPendingOrdersChanged } from "@/lib/order-count";
 import type { ApiError, Category, Menu } from "@/lib/types";
 import { useCartStore } from "@/stores/cart-store";
 
-export function PosClient() {
+const pageSize = 5;
+
+export function PosClient({ categories: initialCategories }: {
+  categories: Pick<Category, "id" | "name">[] | null;
+}) {
   const router = useRouter();
+  const [categories, setCategories] = useState(initialCategories);
+  const [categoryError, setCategoryError] = useState("");
+  const [categoryRetry, setCategoryRetry] = useState(0);
+  const [query, setQuery] = useState<{ page: number; categoryId?: string }>({ page: 1 });
+  const { page: menuPage, categoryId } = query;
   const [menus, setMenus] = useState<Menu[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [activeCategory, setActiveCategory] = useState("ALL");
   const [loadError, setLoadError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [menuPage, setMenuPage] = useState(1);
   const [totalMenuPages, setTotalMenuPages] = useState(1);
-  const loadedPage = useRef(1);
-  const loadingMoreRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const { items, addMenu, updateQuantity, updateNotes, clearCart } =
     useCartStore();
 
   useEffect(() => {
+    if (categories !== null) return;
     let alive = true;
-    Promise.all([menusApi.list(1), categoriesApi.list()])
-      .then(([menuResponse, categoryData]) => {
-        if (!alive) return;
-        setMenus(menuResponse.data);
-        setTotalMenuPages(menuResponse.meta.totalPages);
-        setCategories(categoryData);
-      })
-      .catch((error: ApiError) => alive && setLoadError(error.message))
-      .finally(() => alive && setLoading(false));
-    // Refresh signed image URLs for pages already loaded before their 15-minute expiry.
-    const refresh = window.setInterval(
-      () => {
-        Promise.all(
-          Array.from({ length: loadedPage.current }, (_, index) =>
-            menusApi.list(index + 1),
-          ),
-        )
-          .then((pages) => {
-            if (!alive) return;
-            const fresh = new Map(
-              pages.flatMap((page) => page.data).map((menu) => [menu.id, menu]),
-            );
-            setMenus((current) =>
-              current.map((menu) => fresh.get(menu.id) ?? menu),
-            );
-          })
-          .catch(() => {
-            /* Keep the current menu during transient outages. */
-          });
-      },
-      12 * 60 * 1000,
-    );
+    categoriesApi.list()
+      .then((data) => { if (alive) setCategories(data); })
+      .catch((error: ApiError) => { if (alive) setCategoryError(error.message); });
+    return () => { alive = false; };
+  }, [categories, categoryRetry]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load(background: boolean) {
+      try {
+        const { page, categoryId } = query;
+        const { data, meta } = await menusApi.list(page, categoryId, controller.signal);
+        if (controller.signal.aborted) return;
+        const matches = data.filter((menu) => menu.isAvailable &&
+          (!categoryId || (menu.categoryId ?? menu.category?.id) === categoryId));
+        // Older servers may return the entire catalog without pagination.
+        const fullCatalog = data.length > pageSize;
+        const offset = fullCatalog ? (page - 1) * pageSize : 0;
+        setMenus(matches.slice(offset, offset + pageSize));
+        setTotalMenuPages(fullCatalog
+          ? Math.max(1, Math.ceil(matches.length / pageSize))
+          : meta.totalPages || Math.ceil(meta.total / pageSize) || 1);
+        setLoadError("");
+      } catch (error) {
+        if (!controller.signal.aborted && !background) setLoadError((error as ApiError).message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load(false);
+    const refresh = window.setInterval(() => void load(true), 12 * 60 * 1000);
     return () => {
-      alive = false;
+      controller.abort();
       window.clearInterval(refresh);
     };
-  }, []);
+  }, [query]);
 
-  async function loadMoreMenus() {
-    if (loadingMoreRef.current || menuPage >= totalMenuPages) return;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
+  function showPage(page: number, category = categoryId) {
+    const nextCategory = category === "ALL" ? undefined : category;
+    if (nextCategory !== categoryId) setTotalMenuPages(1);
+    setQuery({ page, categoryId: nextCategory });
     setLoadError("");
-    try {
-      const nextPage = menuPage + 1;
-      const response = await menusApi.list(nextPage);
-      setMenus((current) => {
-        const existingIds = new Set(current.map((menu) => menu.id));
-        return [
-          ...current,
-          ...response.data.filter((menu) => !existingIds.has(menu.id)),
-        ];
-      });
-      setMenuPage(nextPage);
-      loadedPage.current = nextPage;
-      setTotalMenuPages(response.meta.totalPages);
-    } catch (error) {
-      setLoadError((error as ApiError).message);
-    } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
-    }
+    setLoading(true);
   }
 
-  const visibleMenus = menus.filter(
-    (menu) =>
-      menu.isAvailable &&
-      (activeCategory === "ALL" || menu.categoryId === activeCategory),
-  );
   const quantities = new Map(
     items.map(({ menu, quantity }) => [menu.id, quantity]),
   );
@@ -144,29 +124,45 @@ export function PosClient() {
         role="group"
         className="flex gap-2 overflow-x-auto py-4"
       >
-        {[{ id: "ALL", name: "Semua" }, ...categories].map(({ id, name }) => (
+        {[{ id: "ALL", name: "Semua" }, ...(categories ?? [])].map(({ id, name }) => (
           <button
             key={id}
-            aria-pressed={activeCategory === id}
-            onClick={() => setActiveCategory(id)}
+            aria-pressed={(categoryId ?? "ALL") === id}
+            onClick={() => showPage(1, id)}
             className="min-h-11 shrink-0 rounded-full border bg-card px-5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
             {name}
           </button>
         ))}
       </div>
+      {categories === null && (
+        <p role="alert" className="pb-4 text-destructive">
+          {categoryError || "Memuat kategori…"}{" "}
+          {categoryError && <button className="underline" onClick={() => {
+            setCategoryError("");
+            setCategoryRetry((n) => n + 1);
+          }}>Coba lagi</button>}
+        </p>
+      )}
       <section className="rounded-3xl border bg-card px-4 sm:px-6">
         <h2 className="border-b py-4 text-xl font-bold">
-          {categories.find((c) => c.id === activeCategory)?.name ??
+          {categories?.find((c) => c.id === categoryId)?.name ??
             "Semua menu"}
         </h2>
+        <nav aria-label="Halaman menu" className="flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm">
+          <button disabled={loading || menuPage <= 1} onClick={() => showPage(menuPage - 1)}
+            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40">Sebelumnya</button>
+          <span aria-live="polite">{menuPage} / {totalMenuPages}</span>
+          <button disabled={loading || menuPage >= totalMenuPages} onClick={() => showPage(menuPage + 1)}
+            className="min-h-11 rounded-full border px-3 font-semibold disabled:opacity-40">Berikutnya</button>
+        </nav>
         {loading ? (
           <p role="status" className="py-8 text-center">
             Memuat menu…
           </p>
-        ) : (
+        ) : loadError ? null : (
           <div className="grid gap-x-8 md:grid-cols-2">
-            {visibleMenus.map((menu) => {
+            {menus.map((menu) => {
               const quantity = quantities.get(menu.id) ?? 0;
               return (
                 <article
@@ -235,31 +231,17 @@ export function PosClient() {
             })}
           </div>
         )}
-        {!loading && !visibleMenus.length && !loadError ? (
+        {!loading && !menus.length && !loadError ? (
           <p className="py-8 text-center">
             {menuPage < totalMenuPages
-              ? "Belum ada menu pada halaman yang dimuat."
+              ? "Tidak ada menu tersedia di halaman ini."
               : "Tidak ada menu yang ditemukan."}
           </p>
         ) : null}
         {loadError ? (
           <p role="alert" className="py-3 text-center text-destructive">
-            {loadError}
+            {loadError} <button className="underline" onClick={() => showPage(menuPage)}>Coba lagi</button>
           </p>
-        ) : null}
-        {!loading && menuPage < totalMenuPages ? (
-          <div className="border-t py-4 text-center">
-            <button
-              type="button"
-              onClick={loadMoreMenus}
-              disabled={loadingMore}
-              className="min-h-11 rounded-full border bg-card px-6 text-sm font-bold disabled:opacity-50"
-            >
-              {loadingMore
-                ? "Memuat menu…"
-                : `Muat lebih banyak (${menuPage}/${totalMenuPages})`}
-            </button>
-          </div>
         ) : null}
       </section>
       <Drawer direction="bottom" dismissible={!submitting}>
